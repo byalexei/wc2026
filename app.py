@@ -31,6 +31,13 @@ except Exception as e:
 @st.cache_resource
 def connect_to_gsheet():
 
+    st.write(st.secrets["gcp_service_account"]["client_email"])
+
+    key = st.secrets["gcp_service_account"]["private_key"]
+
+    st.write("Начало ключа:")
+    st.code(key[:40])
+
     scope = [
         "https://www.googleapis.com/auth/spreadsheets",
         "https://www.googleapis.com/auth/drive"
@@ -41,9 +48,7 @@ def connect_to_gsheet():
         scopes=scope
     )
 
-    client = gspread.authorize(creds)
-
-    return client
+    return gspread.authorize(creds)
 
 # Показываем колонки для диагностики
 with st.expander("Диагностика"):
