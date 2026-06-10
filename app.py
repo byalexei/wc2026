@@ -98,7 +98,10 @@ for idx, row in group_matches.iterrows():
             "Ваш прогноз",
             key=f"user_{idx}"
         )
-
+try:
+    st.write("Secrets найдены:", "gcp_service_account" in st.secrets)
+except Exception as e:
+    st.error(f"Ошибка secrets: {e}")
 st.success(
     "Таблица успешно загружена."
 )
