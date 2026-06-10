@@ -2,31 +2,103 @@ import streamlit as st
 import pandas as pd
 
 # Настройки страницы
-st.set_page_config(page_title="ЧМ Прогнозы", layout="wide")
-st.title("⚽️ Семейный конкурс прогнозов ЧМ")
+st.set_page_config(
+    page_title="ЧМ Прогнозы",
+    layout="wide"
+)
 
-# Загрузка данных из твоей таблицы
-SHEET_URL = "https://docs.google.com/spreadsheets/d/15anjlAV_rgwiHvollHy90_zxZ1M3IR2LfJhGVrMRtiI/edit#gid=0"
+st.title("⚽ Семейный конкурс прогнозов ЧМ")
+
+# Прямая ссылка на CSV
+CSV_URL = "https://docs.google.com/spreadsheets/d/15anjlAV_rgwiHvollHy90_zxZ1M3IR2LfJhGVrMRtiI/export?format=csv"
+
 
 @st.cache_data(ttl=600)
 def load_data():
-    return pd.read_csv(SHEET_URL.replace("/edit#gid=", "/export?format=csv&gid="))
+    return pd.read_csv(CSV_URL)
 
-df = load_data()
 
-# Интерфейс
-group = st.selectbox("Выберите группу:", df['Группа'].unique())
-group_matches = df[df['Группа'] == group]
+try:
+    df = load_data()
 
-for _, row in group_matches.iterrows():
-    with st.expander(f"{row['Флаг 1']} {row['Команда 1']} vs {row['Команда 2']} {row['Флаг 2']}"):
-        st.write(f"**Справка:** {row['Суть игры (коротко)']}")
-        st.info(f"**Прогноз ИИ:** {row['Базовый прогноз / Счет']}")
-        
-        # Поля для ввода
-        c1, c2, c3 = st.columns(3)
-        p1 = c1.text_input(f"Счет Мамы ({row['Команда 1']})", key=f"m_{row.name}")
-        p2 = c2.text_input(f"Счет Папы ({row['Команда 1']})", key=f"p_{row.name}")
-        p3 = c3.text_input(f"Счет А ({row['Команда 1']})", key=f"a_{row.name}")
+except Exception as e:
+    st.error(f"Ошибка загрузки таблицы: {e}")
+    st.stop()
 
-st.success("Данные автоматически сохраняются в вашу таблицу!")
+
+# Показываем колонки для диагностики
+with st.expander("Диагностика"):
+    st.write("Колонки в таблице:")
+    st.write(df.columns.tolist())
+
+
+# Проверяем наличие обязательных столбцов
+required_columns = [
+    "Группа",
+    "Команда 1",
+    "Флаг 1",
+    "Команда 2",
+    "Флаг 2",
+    "Базовый прогноз / Счет"
+]
+
+missing = [col for col in required_columns if col not in df.columns]
+
+if missing:
+    st.error(
+        f"В таблице отсутствуют столбцы: {', '.join(missing)}"
+    )
+    st.stop()
+
+
+# Выбор группы
+group = st.selectbox(
+    "Выберите группу:",
+    sorted(df["Группа"].dropna().unique())
+)
+
+group_matches = df[df["Группа"] == group]
+
+# Отображение матчей
+for idx, row in group_matches.iterrows():
+
+    title = (
+        f"{row['Флаг 1']} "
+        f"{row['Команда 1']} vs "
+        f"{row['Команда 2']} "
+        f"{row['Флаг 2']}"
+    )
+
+    with st.expander(title):
+
+        if "Суть игры (коротко)" in df.columns:
+            st.write(
+                f"**Суть игры:** "
+                f"{row['Суть игры (коротко)']}"
+            )
+
+        st.info(
+            f"Прогноз ИИ: "
+            f"{row['Базовый прогноз / Счет']}"
+        )
+
+        col1, col2, col3 = st.columns(3)
+
+        col1.text_input(
+            "Прогноз Мамы",
+            key=f"mama_{idx}"
+        )
+
+        col2.text_input(
+            "Прогноз Папы",
+            key=f"papa_{idx}"
+        )
+
+        col3.text_input(
+            "Ваш прогноз",
+            key=f"user_{idx}"
+        )
+
+st.success(
+    "Таблица успешно загружена."
+)
