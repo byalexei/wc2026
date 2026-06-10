@@ -1,5 +1,8 @@
 import streamlit as st
 import pandas as pd
+import gspread
+from google.oauth2.service_account import Credentials
+from datetime import datetime
 
 # Настройки страницы
 st.set_page_config(
@@ -25,6 +28,22 @@ except Exception as e:
     st.error(f"Ошибка загрузки таблицы: {e}")
     st.stop()
 
+@st.cache_resource
+def connect_to_gsheet():
+
+    scope = [
+        "https://www.googleapis.com/auth/spreadsheets",
+        "https://www.googleapis.com/auth/drive"
+    ]
+
+    creds = Credentials.from_service_account_info(
+        st.secrets["gcp_service_account"],
+        scopes=scope
+    )
+
+    client = gspread.authorize(creds)
+
+    return client
 
 # Показываем колонки для диагностики
 with st.expander("Диагностика"):
@@ -102,6 +121,28 @@ try:
     st.write("Secrets найдены:", "gcp_service_account" in st.secrets)
 except Exception as e:
     st.error(f"Ошибка secrets: {e}")
-st.success(
-    "Таблица успешно загружена."
-)
+
+if st.button("Сохранить тестовую запись"):
+
+    try:
+        client = connect_to_gsheet()
+
+        sheet = client.open_by_key(
+            "15anjlAV_rgwiHvollHy90_zxZ1M3IR2LfJhGVrMRtiI"
+        )
+
+        worksheet = sheet.worksheet("Прогнозы")
+
+        worksheet.append_row([
+            "Алексей",
+            "Тестовый матч",
+            "2:1",
+            str(datetime.now())
+        ])
+
+        st.success("Тестовая запись сохранена!")
+
+    except Exception as e:
+        st.error(f"Ошибка записи: {e}")
+
+st.success("Таблица успешно загружена.")
